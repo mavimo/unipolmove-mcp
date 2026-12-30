@@ -8,9 +8,10 @@ version = "0.1.0"
 description = "MCP server for UnipolMove toll movements and spending analytics"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "MIT"}
+license = "MIT"
 dependencies = [
     "mcp>=1.2.0,<2.0.0",
+    "cryptography<44",
     "requests>=2.31.0",
     "keyring>=24.0.0",
 ]

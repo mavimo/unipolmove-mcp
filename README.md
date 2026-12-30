@@ -4,15 +4,17 @@ An MCP (Model Context Protocol) server for [UnipolMove](https://www.unipolmove.i
 
 It provides a clean onboarding flow for your UnipolMove credentials and exposes tools to analyze your toll spending, list movements, compare monthly costs, and generate official PDF expense reports.
 
-## Onboarding (Recommended: Terminal Wizard)
+## Onboarding (Recommended: `uvx` + Terminal Wizard)
 
-Run the interactive setup wizard so your password is stored securely in your OS keyring (macOS Keychain) and never enters chat history:
+No local Python, `pyenv`, or virtualenv setup is required — install [`uv`](https://docs.astral.sh/uv/getting-started/installation/) once and run the server directly via `uvx`:
 
 ```bash
-/Users/marco/Development/mavimo/unipolmove-mcp/.venv/bin/unipolmove-mcp setup
+uvx --from git+https://github.com/mavimo/unipolmove-mcp unipolmove-mcp setup
 ```
 
-The wizard will ask for:
+*(Once published to PyPI, this simplifies to `uvx unipolmove-mcp setup`.)*
+
+The wizard stores your password securely in your OS keyring (macOS Keychain) so it never enters chat history. It will ask for:
 - **UnipolMove email** (username)
 - **Password** (hidden input)
 - **Contract ID** (e.g., `P000000000`)
@@ -24,13 +26,13 @@ And it will optionally test your login immediately.
 
 ```bash
 # Run interactive setup
-.venv/bin/unipolmove-mcp setup
+uvx --from git+https://github.com/mavimo/unipolmove-mcp unipolmove-mcp setup
 
 # Check setup status (non-sensitive)
-.venv/bin/unipolmove-mcp status
+uvx --from git+https://github.com/mavimo/unipolmove-mcp unipolmove-mcp status
 
 # Remove saved credentials
-.venv/bin/unipolmove-mcp logout
+uvx --from git+https://github.com/mavimo/unipolmove-mcp unipolmove-mcp logout
 ```
 
 ### Credential priority
@@ -44,14 +46,18 @@ Run the onboarding wizard once (see above) and **every MCP client below will aut
 
 ### Antigravity
 
-Registered globally in `~/.gemini/config/mcp_config.json`:
+Add to `~/.gemini/config/mcp_config.json`:
 
 ```json
 {
   "mcpServers": {
     "unipolmove": {
-      "command": "/Users/marco/Development/mavimo/unipolmove-mcp/.venv/bin/unipolmove-mcp",
-      "args": []
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/mavimo/unipolmove-mcp",
+        "unipolmove-mcp"
+      ]
     }
   }
 }
@@ -64,7 +70,7 @@ Run `/mcp` in Antigravity CLI to inspect or restart the server.
 Register the server via the CLI (uses your saved keyring/config credentials automatically):
 
 ```bash
-claude mcp add unipolmove -- /Users/marco/Development/mavimo/unipolmove-mcp/.venv/bin/unipolmove-mcp
+claude mcp add unipolmove -- uvx --from git+https://github.com/mavimo/unipolmove-mcp unipolmove-mcp
 ```
 
 Add `--scope user` if you want it available across all projects.
@@ -79,36 +85,36 @@ claude mcp add \
   --env UNIPOL_CONTRACT_ID=P000000000 \
   --env UNIPOL_INTESTATARIO="NAME SURNAME" \
   --transport stdio \
-  unipolmove -- /Users/marco/Development/mavimo/unipolmove-mcp/.venv/bin/unipolmove-mcp
+  unipolmove -- uvx --from git+https://github.com/mavimo/unipolmove-mcp unipolmove-mcp
 ```
 
 To verify authentication inside Claude Code, run `/mcp` to check the connection and ask:
 > Check my UnipolMove setup with `check_setup` (with `verify_login=true`).
 
-*(Or run `unipolmove-mcp setup` in your terminal first so your password is never placed in CLI history or config files.)*
+*(Or run `uvx --from git+https://github.com/mavimo/unipolmove-mcp unipolmove-mcp setup` in your terminal first so your password is never placed in CLI history or config files.)*
 
 ### Codex
 
 Register the server via the Codex CLI:
 
 ```bash
-codex mcp add unipolmove -- /Users/marco/Development/mavimo/unipolmove-mcp/.venv/bin/unipolmove-mcp
+codex mcp add unipolmove -- uvx --from git+https://github.com/mavimo/unipolmove-mcp unipolmove-mcp
 ```
 
 Or add it directly to `~/.codex/config.toml` (global) or `.codex/config.toml` (project):
 
 ```toml
 [mcp_servers.unipolmove]
-command = "/Users/marco/Development/mavimo/unipolmove-mcp/.venv/bin/unipolmove-mcp"
-args = []
+command = "uvx"
+args = ["--from", "git+https://github.com/mavimo/unipolmove-mcp", "unipolmove-mcp"]
 ```
 
 If you prefer environment variables instead of the keyring/setup wizard, add an `env` table (or pass `--env KEY=value` flags before `--` in `codex mcp add`):
 
 ```toml
 [mcp_servers.unipolmove]
-command = "/Users/marco/Development/mavimo/unipolmove-mcp/.venv/bin/unipolmove-mcp"
-args = []
+command = "uvx"
+args = ["--from", "git+https://github.com/mavimo/unipolmove-mcp", "unipolmove-mcp"]
 
 [mcp_servers.unipolmove.env]
 UNIPOL_USERNAME = "your@email.com"
