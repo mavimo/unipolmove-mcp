@@ -130,6 +130,7 @@ Verify the server with `codex mcp list` or `/mcp` inside a Codex session, then c
 | `list_movements` | Filterable, paginated list of normalized toll movements |
 | `compare_monthly_spending` | Month-over-month spend comparison with EUR and % deltas |
 | `generate_expense_report_pdf` | Export an official UnipolMove PDF expense report for a date range |
+| `export_movements_xls` | Export UnipolMove toll movements as an official Excel (`.xls`) file (fetches up to 200 per page) |
 
 ## Development
 
