@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 dependencies = [
-    "mcp>=1.2.0,<2.0.0",
+    "mcp>=1.2.0,<3.0.0",
     "cryptography<44",
     "requests>=2.31.0",
     "keyring>=24.0.0",
