@@ -382,6 +382,87 @@ def generate_expense_report_pdf(
         return {"error": "PDF_ERROR", "message": str(exc)}
 
 
+@mcp.tool()
+def export_movements_xls(
+    start_date: str,
+    end_date: str,
+    output_path: str,
+    intestatario: str = "",
+    interval: str = "ULTIMO_ANNO",
+    batch_size: int = 200,
+) -> Dict[str, Any]:
+    """Export UnipolMove toll movements as an official Excel (.xls) file.
+
+    Fetches movements in batches of up to 200 entries (matching the UnipolMove UI)
+    and exports the filtered movements via the `/movimenti/esporta` endpoint.
+
+    Args:
+        start_date: Inclusive start date in YYYY-MM-DD format.
+        end_date: Inclusive end date in YYYY-MM-DD format.
+        output_path: Destination file path for the generated .xls file.
+        intestatario: Recipient name on the export (falls back to saved config).
+        interval: UnipolMove API interval (default: "ULTIMO_ANNO").
+        batch_size: Page size for fetching movements, 1 to 200 (default: 200).
+    """
+    client, err = _get_client()
+    if err:
+        return err
+    assert client is not None
+
+    try:
+        parsed_start = _parse_iso_date(start_date)
+        parsed_end = _parse_iso_date(end_date)
+    except ValueError:
+        return {
+            "error": "INVALID_DATE",
+            "message": "start_date and end_date must be formatted as YYYY-MM-DD.",
+        }
+
+    if not parsed_start or not parsed_end:
+        return {
+            "error": "INVALID_DATE",
+            "message": "Both start_date and end_date are required.",
+        }
+
+    creds = load_credentials()
+    recipient = intestatario.strip() or (creds.intestatario if creds else "")
+    if not recipient:
+        return {
+            "error": "MISSING_INTESTATARIO",
+            "message": "Please provide `intestatario` or set it during onboarding.",
+        }
+
+    safe_batch_size = max(1, min(batch_size, 200))
+    try:
+        raw_movements = client.fetch_all_movements(
+            batch_size=safe_batch_size,
+            interval=interval,
+        )
+        filtered = client.filter_movements_by_date(raw_movements, parsed_start, parsed_end)
+        if not filtered:
+            return {
+                "success": False,
+                "error": "NO_MOVEMENTS",
+                "message": f"No movements found between {start_date} and {end_date}.",
+            }
+        target = Path(output_path).expanduser().resolve()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        xls_bytes = client.export_xls_report(
+            movements=filtered,
+            intestatario=recipient,
+            output_filename=str(target),
+        )
+        return {
+            "success": True,
+            "output_path": str(target),
+            "size_bytes": len(xls_bytes),
+            "movements_included": len(filtered),
+            "batch_size_used": safe_batch_size,
+        }
+    except Exception as exc:
+        return {"error": "XLS_EXPORT_ERROR", "message": str(exc)}
+
+
 @mcp.prompt()
 def onboarding_guide() -> str:
     """Walk the user through setting up their UnipolMove MCP credentials."""

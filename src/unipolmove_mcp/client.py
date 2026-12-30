@@ -37,6 +37,10 @@ class UnipolMoveClient:
         "/api/us/prv/tpd/telepedaggio-us/post-vendita/v1"
         "/contratti/{contract_id}/movimenti/stampa"
     )
+    EXPORT_XLS_ENDPOINT = (
+        "/api/us/prv/tpd/telepedaggio-us/post-vendita/v1"
+        "/contratti/{contract_id}/movimenti/esporta"
+    )
     LOGIN_ENDPOINT = "/login"
 
     def __init__(
@@ -211,7 +215,7 @@ class UnipolMoveClient:
 
     def fetch_all_movements_with_meta(
         self,
-        batch_size: int = 100,
+        batch_size: int = 200,
         interval: str = "ULTIMO_ANNO",
         payment_status: str = "0,1,3,4",
     ) -> Dict[str, Any]:
@@ -257,7 +261,7 @@ class UnipolMoveClient:
 
     def fetch_all_movements(
         self,
-        batch_size: int = 100,
+        batch_size: int = 200,
         interval: str = "ULTIMO_ANNO",
         payment_status: str = "0,1,3,4",
     ) -> List[Dict[str, Any]]:
@@ -269,17 +273,18 @@ class UnipolMoveClient:
         )
         return result["listaMovimenti"]
 
-    def generate_pdf_report(
+    def _post_movements_export(
         self,
+        endpoint_template: str,
         movements: List[Dict[str, Any]],
         intestatario: str,
         output_filename: Optional[str] = None,
         _retry_auth: bool = True,
     ) -> bytes:
-        """Generate an official UnipolMove PDF expense report for selected movements."""
+        """POST selected movements to a UnipolMove export endpoint (PDF or XLS)."""
         self._ensure_authenticated()
         client_id, client_secret = self._pdf_credentials()
-        url = self.BASE_URL + self.PDF_ENDPOINT.format(contract_id=self.contract_id)
+        url = self.BASE_URL + endpoint_template.format(contract_id=self.contract_id)
 
         movements_with_check = []
         for idx, movement in enumerate(movements):
@@ -307,7 +312,8 @@ class UnipolMoveClient:
             self.mrh_session = None
             self.last_mrh_session = None
             if self.login():
-                return self.generate_pdf_report(
+                return self._post_movements_export(
+                    endpoint_template=endpoint_template,
                     movements=movements,
                     intestatario=intestatario,
                     output_filename=output_filename,
@@ -320,6 +326,38 @@ class UnipolMoveClient:
                 f.write(response.content)
 
         return response.content
+
+    def generate_pdf_report(
+        self,
+        movements: List[Dict[str, Any]],
+        intestatario: str,
+        output_filename: Optional[str] = None,
+        _retry_auth: bool = True,
+    ) -> bytes:
+        """Generate an official UnipolMove PDF expense report for selected movements."""
+        return self._post_movements_export(
+            endpoint_template=self.PDF_ENDPOINT,
+            movements=movements,
+            intestatario=intestatario,
+            output_filename=output_filename,
+            _retry_auth=_retry_auth,
+        )
+
+    def export_xls_report(
+        self,
+        movements: List[Dict[str, Any]],
+        intestatario: str,
+        output_filename: Optional[str] = None,
+        _retry_auth: bool = True,
+    ) -> bytes:
+        """Export selected UnipolMove movements as an Excel (.xls) file."""
+        return self._post_movements_export(
+            endpoint_template=self.EXPORT_XLS_ENDPOINT,
+            movements=movements,
+            intestatario=intestatario,
+            output_filename=output_filename,
+            _retry_auth=_retry_auth,
+        )
 
     @staticmethod
     def filter_movements_by_date(
